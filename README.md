@@ -19,7 +19,7 @@ Abrir `desiaho.html` en el navegador, o usar la versión publicada en GitHub Pag
 
 - **63 preguntas** de inspección organizadas en 8 secciones (Base/Fundación, Cuerpo, Accesorios, Techo Cónico, Contra Incendio, Venteo, Puesta a Tierra, Protección Catódica)
 - Cálculo de riesgo ponderado con barreras Preventivas (×0.7) y de Mitigación (×0.3)
-- Niveles: EXCELENTE → DEFICIENTE con acción correctiva sugerida
+- Niveles (escala 0–5): Excelente Estándar (96–100) → Estándar Deficiente (≤65) con acción correctiva sugerida
 - Captura de fotos, notas y dictado por voz (SpeechRecognition)
 - Reporte imprimible con firma
 - Estándares: API 650/653/2000 · NFPA 11/30/780 · IEC 61511 · NACE SP0169

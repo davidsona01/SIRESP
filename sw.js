@@ -6,7 +6,7 @@
    - Todo lo demás (mismo origen, GET): cache-first + revalidación en segundo plano.
 */
 
-const VERSION = "desiaho-v10";
+const VERSION = "desiaho-v11";
 const CACHE = VERSION;
 
 const PRECACHE = [

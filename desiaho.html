@@ -197,7 +197,8 @@ const PINS={inspector:"1234",admin:"9999"};
 // Utils
 function sq(s,w,b){if(!s||s==="N/A")return{s:0,m:0};const f=b==="Preventiva"?0.7:0.3;const m=w*f;return{s:m*(s==="C"?1:s==="CP"?0.5:0),m};}
 function calc(ans){let s=0,m=0;QUESTIONS.forEach(q=>{const r=sq(ans[q.id],q.weight,q.barrier);s+=r.s;m+=r.m;});return m>0?Math.round((s/m)*100):0;}
-function lv(sc){if(sc>=90)return{l:"EXCELENTE",c:"#22c55e",a:"Mantener est\u00e1ndar."};if(sc>=75)return{l:"MUY BUENO",c:"#84cc16",a:"Mejora continua."};if(sc>=60)return{l:"A NIVEL",c:"#f59e0b",a:"Plan 6 meses."};if(sc>=45)return{l:"BAJO",c:"#f97316",a:"Intervenci\u00f3n 90 d\u00edas."};if(sc>=30)return{l:"MUY BAJO",c:"#ef4444",a:"Intervenci\u00f3n inmediata."};return{l:"DEFICIENTE",c:"#dc2626",a:"DETENER SERVICIO."};}
+function lv(sc){if(sc>=96)return{l:"Excelente Est\u00e1ndar",n:5,c:"#22c55e",a:"Nivel requerido en la excelencia operacional."};if(sc>=91)return{l:"Muy buen Est\u00e1ndar",n:4,c:"#4ade80",a:"Requiere muy poco esfuerzo para alcanzar la excelencia."};if(sc>=86)return{l:"Est\u00e1ndar a nivel",n:3,c:"#84cc16",a:"M\u00ednimo aceptable: existen oportunidades de mejora."};if(sc>=81)return{l:"Bajo Est\u00e1ndar",n:2,c:"#eab308",a:"Cumplimiento inaceptable: evaluar riesgos e intervenir a corto plazo."};if(sc>=66)return{l:"Muy Bajo Est\u00e1ndar",n:1,c:"#ef4444",a:"Inaceptable y muy por debajo del est\u00e1ndar: intervenci\u00f3n inmediata."};return{l:"Est\u00e1ndar Deficiente",n:0,c:"#dc2626",a:"Riesgos inmediatos para personas y operaciones: intervenci\u00f3n inmediata."};}
+function lvTxt(sc){const v=lv(sc);return v.n!=null?v.n+" \u00b7 "+v.l:v.l;}
 function ds(d){return d?Math.floor((Date.now()-new Date(d))/864e5):null;}
 // State
 const S={page:"loading",auth:null,role:null,pin:"",pinErr:false,tanks:[],inspections:[],insts:[],toastTimer:null,recording:false,recognition:null,
@@ -611,7 +612,7 @@ function render(){
 function renderLoading(){return"<div class=\"ld\"><div class=\"ld-ic\">?</div><div class=\"ld-l\">Cargando SIRESP\u2026</div></div>";}
 // Home
 function renderHome(){
-  const t=S.tanks.length,i=S.inspections.length,c=i?S.inspections.filter(x=>x.score<60).length:0;
+  const t=S.tanks.length,i=S.inspections.length,c=i?S.inspections.filter(x=>x.score<=80).length:0;
   return '<div><div class="hero" style="position:relative">'+
     '<div class="f ac" style="justify-content:space-between;gap:8px;margin-bottom:10px">'+
       '<div id="netpill" class="netpill'+(navigator.onLine?"":" off")+'"><span class="netdot"></span>'+(navigator.onLine?"ONLINE":"OFFLINE")+'</div>'+
@@ -796,7 +797,7 @@ function renderCampoSum(){
   const secData=SECS.map(s=>{let t=0,m=0;QUESTIONS.filter(q=>q.sid===s.sid).forEach(q=>{const r=sq(c.answers[q.id],q.weight,q.barrier);t+=r.s;m+=r.m;});return{...s,pct:m>0?Math.round((t/m)*100):0};});
   const ncs=QUESTIONS.filter(q=>c.answers[q.id]==="NC");
   return '<div class="c"><div class="f ac gap-sm mb16"><button class="btn-ghost" onclick="go(\'campo-form\')" style="font-size:16px">\u2190</button><div><div style="font-size:17px;font-weight:800;color:var(--tx1)">Resumen \u2014 '+(tank?tank.id:"")+'</div><div style="font-size:11px;color:var(--mut)">Inspector: '+c.auditor+'</div></div></div>'+
-    '<div class="bc r p16 tc mb12" style="border:3px solid '+lv2.c+'44"><div style="font-size:60px;font-weight:900;color:'+lv2.c+';line-height:1">'+score+'<span style="font-size:26px">%</span></div><div style="font-size:15px;font-weight:800;color:'+lv2.c+';margin-top:4px">'+lv2.l+'</div>'+
+    '<div class="bc r p16 tc mb12" style="border:3px solid '+lv2.c+'44"><div style="font-size:60px;font-weight:900;color:'+lv2.c+';line-height:1">'+score+'<span style="font-size:26px">%</span></div><div style="font-size:15px;font-weight:800;color:'+lv2.c+';margin-top:4px">'+lvTxt(score)+'</div>'+
     '<div class="f" style="justify-content:center;gap:20px;margin-top:12px">'+
     [[cCount,"C","#22c55e"],[cp,"CP","#f59e0b"],[nc,"NC","#ef4444"],[pend,"Pend.","var(--mut)"]].map(([v,l,cl])=>"<div class=\"tc\"><div style=\"font-size:26px;font-weight:900;color:"+cl+"\">"+v+"</div><div style=\"font-size:10px;color:var(--mut)\">"+l+"</div></div>").join("")+
     '</div></div>'+
@@ -868,7 +869,7 @@ function renderTecnicoForm(){
   });
   h+='<div class="bc r p16 tc mt8 mb16" style="border:2px solid '+lv2.c+'44"><div style="font-size:10px;color:var(--mut);letter-spacing:2px;margin-bottom:4px">PUNTAJE FINAL</div>'+
     '<div style="font-size:52px;font-weight:900;color:'+lv2.c+';line-height:1">'+score+'<span style="font-size:22px">%</span></div>'+
-    '<div style="font-size:14px;font-weight:700;color:'+lv2.c+';margin-top:5px">'+lv2.l+' \u2014 '+lv2.a+'</div>'+
+    '<div style="font-size:14px;font-weight:700;color:'+lv2.c+';margin-top:5px">'+lvTxt(score)+' \u2014 '+lv2.a+'</div>'+
     '<button class="btn-suc" style="margin-top:14px;padding:13px 30px;width:auto" onclick="tecnicoSave()" id="tec-save-btn">\u2714 GUARDAR EN SISTEMA</button>'+
     '<button class="btn" style="margin-top:8px;background:#1e3a5f;color:white;border:none;width:100%;padding:12px;font-weight:700;font-size:13px;cursor:pointer" onclick="printTecnicoReport()">\uD83D\uDCC4 IMPRIMIR REPORTE PDVSA</button></div></div></div>';
   return h;
@@ -933,9 +934,9 @@ function renderAdminCharts(){
   const insp=S.inspections;const tanks=S.tanks;
   const tIns=tid=>insp.filter(i=>i.tankId===tid).sort((x,y)=>new Date(x.fecha)-new Date(y.fecha));
   const lastI=t=>{const ins=tIns(t.id);return ins.length?ins[ins.length-1]:null;};
-  const fleet=tanks.map(t=>{const li=lastI(t);return{...t,last:li,score:li?.score??null,nivel:li?.nivel??"Sin inspeccion"};});
+  const fleet=tanks.map(t=>{const li=lastI(t);return{...t,last:li,score:li?.score??null,nivel:li&&li.score!=null?lv(li.score).l:"Sin inspeccion"};});
   const insp2=fleet.filter(t=>t.score!==null);
-  const distrib=Object.entries(fleet.reduce((a,t)=>{const k=t.nivel||"Sin inspeccion";a[k]=(a[k]||0)+1;return a;},{})).map(([name,value])=>({name,value,color:name==="Sin inspeccion"?"var(--bord2)":lv(insp2.find(t=>t.nivel===name)?.score??0).c}));
+  const distrib=Object.entries(fleet.reduce((a,t)=>{const k=t.nivel||"Sin inspeccion";a[k]=(a[k]||0)+1;return a;},{})).map(([name,value])=>({name:name==="Sin inspeccion"?"Sin":String(lv(insp2.find(t=>t.nivel===name)?.score??0).n),value,color:name==="Sin inspeccion"?"var(--bord2)":lv(insp2.find(t=>t.nivel===name)?.score??0).c}));
   const allNC=insp.flatMap(i=>(i.hallazgos||[]).filter(h=>h.tipo==="NC").map(h=>({...h,tank:i.tag,fecha:i.fecha,inspector:i.auditor,score:i.score})));
   const ncBySec={};allNC.forEach(h=>{ncBySec[h.sec]=(ncBySec[h.sec]||0)+1;});
   const ncSecD=Object.entries(ncBySec).sort((a,b)=>b[1]-a[1]).slice(0,6).map(([name,v])=>({name:name.replace("Contra Incendio","SCI").replace("Sistema de ","").replace("Proteccion ","Prot. ").replace("Deteccion F&G","F&G"),v}));
@@ -947,13 +948,13 @@ function renderAdmin(){
   const insts=["Todas",...new Set(tanks.map(t=>t.instalacion))];
   const tIns=tid=>insp.filter(i=>i.tankId===tid).sort((x,y)=>new Date(x.fecha)-new Date(y.fecha));
   const lastI=t=>{const ins=tIns(t.id);return ins.length?ins[ins.length-1]:null;};
-  const fleet=tanks.map(t=>{const li=lastI(t);return{...t,last:li,score:li?.score??null,nivel:li?.nivel??"Sin inspeccion"};});
+  const fleet=tanks.map(t=>{const li=lastI(t);return{...t,last:li,score:li?.score??null,nivel:li&&li.score!=null?lv(li.score).l:"Sin inspeccion"};});
   const insp2=fleet.filter(t=>t.score!==null);
   const avg=insp2.length?Math.round(insp2.reduce((a,t)=>a+t.score,0)/insp2.length):0;
-  const crit=insp2.filter(t=>t.score<60).length;
+  const crit=insp2.filter(t=>t.score<=80).length;
   const totNC=insp.reduce((a,i)=>a+(i.nc||0),0);
   const filt2=fleet.filter(t=>a.filt==="Todas"||t.instalacion===a.filt);
-  const alerts=[...insp2.filter(t=>t.score<60).map(t=>({tank:t.id,msg:"Critico: "+t.score+"%",c:"#ef4444"})),
+  const alerts=[...insp2.filter(t=>t.score<=80).map(t=>({tank:t.id,msg:"Cr\u00edtico: "+t.score+"%",c:"#ef4444"})),
     ...insp2.filter(t=>ds(t.last?.fecha)>180).map(t=>({tank:t.id,msg:ds(t.last.fecha)+"d sin inspeccion",c:"#f97316"})),
     ...fleet.filter(t=>!t.last).map(t=>({tank:t.id,msg:"Sin inspecciones",c:"#f59e0b"}))];
   const allNC=insp.flatMap(i=>(i.hallazgos||[]).filter(h=>h.tipo==="NC").map(h=>({...h,tank:i.tag,fecha:i.fecha,inspector:i.auditor,score:i.score})));
@@ -970,7 +971,7 @@ function renderAdmin(){
       alerts.map(a=>'<div class="alert-item" style="background:'+a.c+'11;border:1px solid '+a.c+'44;cursor:pointer;padding:4px 12px;border-radius:8px;display:flex;gap:6px;align-items:center" onclick="goToTank(\''+a.tank+'\')"><span style="font-size:11px;font-weight:800;color:'+a.c+'">'+a.tank+'</span><span style="font-size:10px;color:var(--sub)">'+a.msg+'</span></div>').join("")+'</div></div>';
   }
   h+='<div class="cw"><div class="g" style="grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:16px">'+
-    [[avg+"%","SCORE PROMEDIO",lv(avg).c],[insp.length,"INSPECCIONES","#3b82f6"],[crit,"CRITICOS <60%",crit>0?"#ef4444":"#22c55e"],[totNC,"NC TOTALES",totNC>10?"#ef4444":"#f59e0b"]].map(([v,l,cl])=>'<div class="bc r p16 tc" style="border:1px solid '+cl+'22"><div style="font-size:9px;color:var(--mut);letter-spacing:1.5px;margin-bottom:3px">'+l+'</div><div style="font-size:28px;font-weight:900;color:'+cl+';line-height:1">'+v+'</div></div>').join("")+
+    [[avg+"%","SCORE PROMEDIO",lv(avg).c],[insp.length,"INSPECCIONES","#3b82f6"],[crit,"CR\u00cdTICOS \u226480%",crit>0?"#ef4444":"#22c55e"],[totNC,"NC TOTALES",totNC>10?"#ef4444":"#f59e0b"]].map(([v,l,cl])=>'<div class="bc r p16 tc" style="border:1px solid '+cl+'22"><div style="font-size:9px;color:var(--mut);letter-spacing:1.5px;margin-bottom:3px">'+l+'</div><div style="font-size:28px;font-weight:900;color:'+cl+';line-height:1">'+v+'</div></div>').join("")+
     '</div>';
   // Charts area
   const fleetNiv=Object.entries(fleet.reduce((a,t)=>{const k=t.nivel||"Sin inspeccion";a[k]=(a[k]||0)+1;return a;},{})).map(([name,value])=>({name,value,color:name==="Sin inspeccion"?"var(--bord2)":lv(insp2.find(t=>t.nivel===name)?.score??0).c}));
@@ -985,7 +986,7 @@ function renderAdmin(){
     insts.map(inst=>'<button class="btn-ghost" style="padding:4px 12px;font-size:11px;background:'+(a.filt===inst?"#f59e0b22":"var(--bg2)")+';border-color:'+(a.filt===inst?"#f59e0b":"var(--bord)")+';color:'+(a.filt===inst?"#f59e0b":"var(--mut)")+';font-weight:'+(a.filt===inst?700:400)+'" onclick="setAdminFilt(\''+inst+'\')">'+inst+'</button>').join("")+
     '<span style="margin-left:auto;font-size:11px;color:var(--mut)">'+insp.length+' inspecciones \u00b7 '+tanks.length+' tanques</span></div>';
   // Table agrupada por instalaci\u00f3n
-  h+='<div class="bc r mb16" style="overflow:hidden"><div class="at" style="grid-template-columns:80px 1fr 90px 65px 42px 42px 90px 65px">'+["TAG","INSTALACION / PRODUCTO","NIVEL","SCORE","NC","CP","ULT. INSP.","DIAS"].map(h=>"<div>"+h+"</div>").join("")+'</div>';
+  h+='<div class="bc r mb16" style="overflow:hidden"><div class="at" style="grid-template-columns:80px 1fr 120px 65px 42px 42px 90px 65px">'+["TAG","INSTALACION / PRODUCTO","NIVEL","SCORE","NC","CP","ULT. INSP.","DIAS"].map(h=>"<div>"+h+"</div>").join("")+'</div>';
   const groups=[];
   filt2.forEach(t=>{const k=t.instalacion||"Sin instalaci\u00f3n";let g=groups.find(x=>x.name===k);if(!g){g={name:k,items:[]};groups.push(g);}g.items.push(t);});
   groups.forEach(g=>{
@@ -999,13 +1000,13 @@ function renderAdmin(){
       (inst?'<button class="btn-ghost" style="margin-left:auto;padding:3px 10px;font-size:10px;background:#8b5cf622;border-color:#8b5cf644;color:#a78bfa" onclick="event.stopPropagation();editInstFromTable(\''+inst.id+'\')">✏️ Editar</button>':'')+
       '</div>';
     g.items.forEach((tank,i)=>{
-      const lv3=tank.score!==null?lv(tank.score):{l:"Sin datos",c:"var(--mut)"};
+      const lv3=tank.score!==null?lv(tank.score):{l:"Sin datos",n:null,c:"var(--mut)"};
       const days=tank.last?ds(tank.last.fecha):null;
       const dc=days===null?"var(--mut)":days>180?"#ef4444":days>120?"#f59e0b":"#22c55e";
-      h+='<div class="ar" style="grid-template-columns:80px 1fr 90px 65px 42px 42px 90px 65px;background:'+(i%2===0?"var(--surf)":"var(--row2)")+'" onclick="goToTank(\''+tank.id+'\')">'+
+      h+='<div class="ar" style="grid-template-columns:80px 1fr 120px 65px 42px 42px 90px 65px;background:'+(i%2===0?"var(--surf)":"var(--row2)")+'" onclick="goToTank(\''+tank.id+'\')">'+
         '<div style="font-size:13px;font-weight:900;color:var(--tx1)">'+tank.id+'</div>'+
         '<div><div style="font-size:12px;font-weight:600;color:var(--tx2)">'+tank.instalacion+'</div><div style="font-size:10px;color:var(--mut)">'+tank.producto+' \u00b7 '+(tank.capacidad||0).toLocaleString()+' m\u00b3</div></div>'+
-        '<div>'+(tank.score!==null?'<span class="badge-sm" style="background:'+lv3.c+'22;color:'+lv3.c+'">'+lv3.l+'</span>':'<span style="font-size:10px;color:var(--bord2)">Sin insp.</span>')+'</div>'+
+        '<div>'+(tank.score!==null?'<span class="badge-sm" style="background:'+lv3.c+'22;color:'+lv3.c+'">'+lvTxt(tank.score)+'</span>':'<span style="font-size:10px;color:var(--bord2)">Sin insp.</span>')+'</div>'+
         '<div style="font-size:17px;font-weight:900;color:'+lv3.c+'">'+(tank.score!==null?tank.score+"%":"\u2014")+'</div>'+
         '<div style="font-size:14px;font-weight:800;color:'+(tank.last?.nc>0?"#ef4444":"#22c55e")+'">'+(tank.last?.nc??"\u2014")+'</div>'+
         '<div style="font-size:14px;font-weight:800;color:'+(tank.last?.cp>0?"#f59e0b":"#22c55e")+'">'+(tank.last?.cp??"\u2014")+'</div>'+
@@ -1129,7 +1130,7 @@ function renderTankDetail(){
   const delta=ins.length>1?ins[ins.length-1].score-ins[ins.length-2].score:null;
   let h='<div><div class="ah"><button class="btn-ghost" onclick="go(\'admin\')" style="font-size:14px;font-weight:700">\u2190 Flota</button>'+
     '<div class="f1"><div style="font-size:17px;font-weight:900;color:var(--tx1)">'+tank.id+'</div><div style="font-size:12px;color:var(--mut)">'+tank.instalacion+' \u00b7 '+tank.producto+' \u00b7 '+(tank.capacidad||0).toLocaleString()+' m\u00b3 \u00b7 '+tank.custodio+'</div></div>'+
-    (last?'<div class="tc"><div style="font-size:22px;font-weight:900;color:'+lv2.c+'">'+last.score+'%</div><div class="badge-sm" style="background:'+lv2.c+'22;color:'+lv2.c+'">'+lv2.l+'</div></div>':'')+'</div>';
+    (last?'<div class="tc"><div style="font-size:22px;font-weight:900;color:'+lv2.c+'">'+last.score+'%</div><div class="badge-sm" style="background:'+lv2.c+'22;color:'+lv2.c+'">'+lvTxt(last.score)+'</div></div>':'')+'</div>';
   h+='<div class="cw">';
   if(last){
     h+='<div class="g" style="grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:14px">'+
@@ -1148,7 +1149,7 @@ function renderTankDetail(){
       h+='<div class="bc r mb6" style="overflow:hidden;border:1px solid '+ilv.c+'33">'+
         '<div class="f p12" style="cursor:pointer;justify-content:space-between;align-items:flex-start" onclick="toggleInsp(\''+insp.id+'\')">'+
         '<div><div style="font-size:13px;font-weight:700;color:var(--tx1)">'+insp.fecha+'</div><div style="font-size:11px;color:var(--mut)">'+insp.auditor+' \u00b7 '+(insp.modulo||"Manual")+'</div></div>'+
-        '<div class="tc"><div style="font-size:19px;font-weight:900;color:'+ilv.c+'">'+insp.score+'%</div><div class="badge-sm" style="background:'+ilv.c+'22;color:'+ilv.c+'">'+ilv.l+'</div></div></div>';
+        '<div class="tc"><div style="font-size:19px;font-weight:900;color:'+ilv.c+'">'+insp.score+'%</div><div class="badge-sm" style="background:'+ilv.c+'22;color:'+ilv.c+'">'+lvTxt(insp.score)+'</div></div></div>';
       if(isO){
         const cCount=Object.values(insp.answers||{}).filter(v=>v==="C").length;
         h+='<div class="p12" style="padding-top:0"><div class="f gap-sm mb8" style="flex-wrap:wrap"><span style="font-size:12px;color:#22c55e;font-weight:700">C:'+cCount+'</span><span style="font-size:12px;color:#f59e0b;font-weight:700">CP:'+(insp.cp||0)+'</span><span style="font-size:12px;color:#ef4444;font-weight:700">NC:'+(insp.nc||0)+'</span>'+((insp.photoQids||[]).length?'<span class="ph-chip" onclick="showInspPhotos('+JSON.stringify(insp.id).replace(/"/g,"&quot;")+')">\uD83D\uDCF7 Fotos ('+(insp.fotos||0)+')</span>':'')+'</div>';
@@ -1245,7 +1246,7 @@ function printReport(insp, tank, modulo){
     '<div class="m">'+(modulo||"")+' \u00b7 API 650/653/2000 \u00b7 NFPA 11/30/780 \u00b7 IEC 61511 \u00b7 NACE SP0169</div></div>'+
 
     '<div class="sb" style="border:3px solid '+lv2.c+'"><div class="n" style="color:'+lv2.c+'">'+insp.score+'%</div>'+
-    '<div class="l" style="color:'+lv2.c+'">'+insp.nivel+'</div><div class="a">'+lv2.a+'</div></div>'+
+    '<div class="l" style="color:'+lv2.c+'">'+lvTxt(insp.score)+'</div><div class="a">'+lv2.a+'</div></div>'+
 
     '<div class="kpi">'+
     '<div><div class="v" style="color:#22c55e">'+totals.c+'</div><div class="l">CONFORME</div></div>'+
@@ -1351,12 +1352,12 @@ function printReport(insp, tank, modulo){
     '<div class="sec-title">RECOMENDACIONES</div>'+
     '<div class="rec"><strong>Acci\xf3n recomendada seg\xfan nivel de riesgo:</strong>'+
     '<ul>'+
-    (insp.score>=90?'<li>Mantener programa de inspecci\xf3n preventiva actual. Continuar monitoreo peri\xf3dico.</li><li>Documentar mejores pr\xe1cticas para futuras inspecciones.</li><li>Programar pr\xf3xima inspecci\xf3n en 12 meses.</li>':
-    insp.score>=75?'<li>Reforzar \xe1reas con puntaje parcial. Establecer plan de mejora continua.</li><li>Programar inspecci\xf3n de seguimiento en 6 meses.</li><li>Capacitar personal en puntos identificados como CP.</li>':
-    insp.score>=60?'<li>Ejecutar plan de acci\xf3n correctiva en 6 meses. Priorizar hallazgos NC.</li><li>Realizar an\xe1lisis de causa ra\xedz para cada NC.</li><li>Establecer cronograma de cierre con responsables.</li>':
-    insp.score>=45?'<li>INTERVENCI\xd3N REQUERIDA EN 90 D\xcdAS. Detener operaci\xf3n si hay NC cr\xedticos.</li><li>Evaluar integridad estructural por ingenier\xeda especializada.</li><li>Desarrollar plan de reparaci\xf3n detallado con costos.</li>':
-    insp.score>=30?'<li>INTERVENCI\xd3N INMEDIATA REQUERIDA. Evaluar detenci\xf3n de servicio.</li><li>Inspecci\xf3n detallada por tercero acreditado (API 653).</li><li>Notificar a gerencia de operaciones y seguridad de procesos.</li>':
-    '<li>DETENER SERVICIO. Riesgo Alto de p\xe9rdida de contenci\xf3n.</li><li>Coordinaci\xf3n inmediata con ingenier\xeda de integridad.</li><li>Evaluar drenado, limpieza y retiro de servicio.</li>')+
+    (insp.score>=96?'<li>Mantener programa de inspecci\xf3n preventiva actual. Continuar monitoreo peri\xf3dico.</li><li>Documentar mejores pr\xe1cticas para futuras inspecciones.</li><li>Programar pr\xf3xima inspecci\xf3n en 12 meses.</li>':
+    insp.score>=91?'<li>Reforzar \xe1reas con puntaje parcial. Establecer plan de mejora continua.</li><li>Programar inspecci\xf3n de seguimiento en 6 meses.</li><li>Capacitar personal en puntos identificados como CP.</li>':
+    insp.score>=86?'<li>Ejecutar plan de mejora en 6 meses. Priorizar hallazgos NC.</li><li>Realizar an\xe1lisis de causa ra\xedz para cada NC.</li><li>Establecer cronograma de cierre con responsables.</li>':
+    insp.score>=81?'<li>INTERVENCI\xd3N A CORTO PLAZO. Evaluar los riesgos asociados al incumplimiento.</li><li>Elaborar plan de reparaci\xf3n detallado con costos y responsables.</li><li>Reinspecci\xf3n de verificaci\xf3n en 90 d\xedas.</li>':
+    insp.score>=66?'<li>INTERVENCI\xd3N INMEDIATA REQUERIDA. Evaluar detenci\xf3n de servicio.</li><li>Inspecci\xf3n detallada por tercero acreditado (API 653).</li><li>Notificar a gerencia de operaciones y seguridad de procesos.</li>':
+    '<li>DETENER SERVICIO. Riesgo inmediato para la persona y las operaciones.</li><li>Coordinaci\xf3n inmediata con ingenier\xeda de integridad.</li><li>Evaluar drenado, limpieza y retiro de servicio.</li>')+
     (critNC.length?'<li>Atenci\xf3n inmediata a los '+critNC.length+' hallazgo(s) cr\xedtico(s) identificados (Peso P9 con estado NC).</li><li>Los hallazgos cr\xedticos deben ser revisados por el equipo de integridad mec\xe1nica.</li>':'')+
     (prevCount>0?'<li>Los hallazgos en barreras Preventivas ('+prevCount+') indican oportunidades de mejora en el mantenimiento programado.</li>':'')+
     (mitCount>0?'<li>Los hallazgos en barreras de Mitigaci\xf3n ('+mitCount+') requieren verificaci\xf3n de sistemas de protecci\xf3n y respuesta a emergencias.</li>':'')+
@@ -1421,7 +1422,7 @@ function printFleetReport(){
     var dias=ts.map(function(t){var l=inspsOf(ins,t.id);return l.length?dsSafe(l[l.length-1].fecha):null;}).filter(function(v){return v!==null;});
     return{name:name,ts:ts,ins:ins,scored:scored,
       avg:scored.length?Math.round(scored.reduce(function(a,v){return a+v;},0)/scored.length):null,
-      crit:scored.filter(function(v){return v<60;}).length,
+      crit:scored.filter(function(v){return v<=80;}).length,
       sin:ts.length-scored.length,
       nc:ins.reduce(function(a,i){return a+(i.nc||0);},0),
       maxDias:dias.length?Math.max.apply(null,dias):null};
@@ -1478,7 +1479,7 @@ function printFleetReport(){
   html+='<div class="kpis">'+
     '<div style="border-top-color:'+lv(gAvg).c+'"><div class="v" style="color:'+lv(gAvg).c+'">'+gAvg+'%</div><div class="l">SCORE PROMEDIO</div></div>'+
     '<div style="border-top-color:#3b82f6"><div class="v" style="color:#3b82f6">'+inspections.length+'</div><div class="l">INSPECCIONES</div></div>'+
-    '<div style="border-top-color:#ef4444"><div class="v" style="color:#ef4444">'+allSc.filter(function(v){return v<60;}).length+'</div><div class="l">TANQUES CRÍTICOS</div></div>'+
+    '<div style="border-top-color:#ef4444"><div class="v" style="color:#ef4444">'+allSc.filter(function(v){return v<=80;}).length+'</div><div class="l">TANQUES CRÍTICOS ≤80%</div></div>'+
     '<div style="border-top-color:'+(totNC>10?"#ef4444":"#f59e0b")+'"><div class="v" style="color:'+(totNC>10?"#ef4444":"#f59e0b")+'">'+totNC+'</div><div class="l">NC TOTALES</div></div>'+
     '<div style="border-top-color:#64748b"><div class="v" style="color:#64748b">'+tanks.length+'</div><div class="l">TANQUES EN FLOTA</div></div></div>';
   html+='<div class="st">1. RESUMEN POR INSTALACIÓN</div><table class="t"><tr>'+TH("INSTALACIÓN")+TH("TANQUES")+TH("INSP.")+TH("SCORE PROM.")+TH("CRÍTICOS")+TH("SIN INSP.")+TH("NC TOTAL")+TH("DÍAS MÁX.")+'</tr>';
@@ -1501,7 +1502,7 @@ function printFleetReport(){
       html+='<tr>'+TD(esc(t.id),null,'font-weight:800')+TD(esc(t.producto||"—"))+
         TD(t.capacidad?Number(t.capacidad).toLocaleString("es-ES")+" m³":"—")+
         TD(esc(t.custodio||"—"))+
-        TD(esc(slv.l),slv.c,'font-weight:700')+
+        TD(esc(slv.n!=null?slv.n+" · "+slv.l:slv.l),slv.c,'font-weight:700')+
         TD(last?last.score+"%":"—",slv.c,'font-weight:900;font-size:10px;text-align:center')+
         TD(last&&last.nc>0?last.nc:"—",last&&last.nc>0?"#ef4444":"#334155",'font-weight:700;text-align:center')+
         TD(last&&last.cp>0?last.cp:"—",last&&last.cp>0?"#f59e0b":"#334155",'font-weight:700;text-align:center')+
@@ -1523,7 +1524,7 @@ function printFleetReport(){
     html+='<div class="card"><div class="ch"><div><div class="t1">'+esc(t.id)+' <span style="font-size:9px;font-weight:600;color:#475569">'+esc(t.instalacion)+'</span></div>'+
       '<div style="font-size:8px;color:#475569">'+esc(t.producto)+' · '+(t.capacidad?Number(t.capacidad).toLocaleString("es-ES"):"—")+' m³ · '+esc(t.custodio||"—")+'</div></div>'+
       '<div style="text-align:right"><div style="font-size:20px;font-weight:900;color:'+slv.c+';line-height:1">'+(last?last.score+"%":"—")+'</div>'+
-      '<div style="font-size:7px;font-weight:800;color:'+slv.c+';letter-spacing:.5px">'+esc(slv.l)+'</div></div></div>';
+      '<div style="font-size:7px;font-weight:800;color:'+slv.c+';letter-spacing:.5px">'+esc(slv.n!=null?slv.n+" · "+slv.l:slv.l)+'</div></div></div>';
     html+='<div class="mini">'+
       '<div><div class="v" style="color:#3b82f6">'+l.length+'</div><div class="l">INSPECCIONES</div></div>'+
       '<div><div class="v" style="color:'+(last&&last.nc>0?"#ef4444":"#16a34a")+'">'+(last?last.nc:"—")+'</div><div class="l">NC ÚLTIMA</div></div>'+
